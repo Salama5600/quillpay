@@ -1,0 +1,16 @@
+---
+description: Non-negotiable rules for the Quillpay SaaS marketing landing page project
+alwaysApply: true
+---
+
+# Quillpay Project Rules
+
+- The three documents in `/docs` (`docs/client-brief.md`, `docs/sitemap-and-landing-plan.md`, `docs/architecture.md`) are the source of truth. If anything is unclear, re-read them instead of guessing.
+- Follow the folder structure, naming conventions (kebab-case files, named PascalCase component exports, `@/` imports, typed props, no `any`, split files past ~150 lines) and server/client rules in `docs/architecture.md` exactly.
+- All copy, numbers and prices live in typed data files under `src/data`. Never hard-code content in components. Home and `/pricing` must read prices from the same data.
+- Client components (`"use client"`) only for the interactive islands listed in the architecture, always the smallest possible component, never a whole section or page.
+- No Lorem Ipsum or meaningless text, ever. Every piece of copy must be real, final English.
+- No placeholder images or empty image areas. Photos are real and topic-matched (Unsplash or similar) and registered in `src/data/images.ts` with alt text. Product UI visuals are built in code.
+- Accessibility: mint buttons (`#1FB58A`) use dark Ink text (`#12122B`) for WCAG AA contrast; mint text on light backgrounds uses Mint Dark (`#0E7F5E`); every link has descriptive text (add `sr-only` text to generic labels like "Learn more"); every control is keyboard accessible; respect `prefers-reduced-motion`.
+- Mobile-first; Lighthouse 90+ on mobile and desktop.
+- Work one step at a time following `docs/architecture.md` section 15 (18-step build order). After each step, stop and wait for confirmation.

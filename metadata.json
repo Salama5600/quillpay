@@ -1,0 +1,6 @@
+{
+  "name": "Quillpay",
+  "description": "Create professional invoices in 60 seconds, accept online payments, and send automatic reminders. Start your free 14-day trial with Quillpay.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
