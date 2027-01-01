@@ -295,10 +295,10 @@ Shown as text labels only, with no third-party logos, to avoid trademark issues:
 
 | Field | Details |
 | --- | --- |
-| **Framework** | Next.js (App Router), TypeScript in strict mode |
+| **Framework** | React 19, Vite 8, TypeScript in strict mode |
 | **Styling and motion** | Tailwind CSS v4, Framer Motion (`motion` package) |
-| **Forms** | React Hook Form + Zod with a Server Action; email delivery through Resend to the developer's email in the demo |
-| **Hosting** | Vercel (free domain for now) |
+| **Forms** | React Hook Form + Zod calling `POST /api/subscribe` (Vercel serverless function `api/subscribe.ts` in production; Express `server.ts` locally); email delivery through Resend |
+| **Hosting** | Vercel (static `dist/` bundle + `api/subscribe.ts` serverless function + `vercel.json` SPA rewrites) |
 | **Language** | English only |
 | **Quality bar** | Mobile-first, accessible (WCAG AA contrast, keyboard friendly), Lighthouse 90+, no console errors |
 | **Repository** | Clean structure and a README with screenshots, live demo link and a clear "Concept Project" note |
@@ -310,4 +310,4 @@ Shown as text labels only, with no third-party logos, to avoid trademark issues:
 - The product, company and all figures are fictional and used only for portfolio demonstration.
 - The landing page is the deliverable; the SaaS application itself is out of scope.
 - Next document: **Sitemap & Landing Page Section Plan**.
-- After that: **Next.js Project Architecture**, then step-by-step building.
+- After that: **Project Architecture** (`docs/architecture.md`), then step-by-step building.

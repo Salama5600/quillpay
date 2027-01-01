@@ -1,3 +1,6 @@
+// Local development server (Express + Vite middleware).
+// Production deploys on Vercel serve static files from dist/ (plus public/)
+// and handle POST /api/subscribe via the serverless function at api/subscribe.ts.
 import "dotenv/config";
 import express, { type Request, type Response } from "express";
 import fs from "fs";
@@ -6,7 +9,9 @@ import { Resend } from "resend";
 import { isLikelyBot, signupEmailSchema } from "./src/lib/validators.ts";
 
 const PORT = Number(process.env.PORT) || 3000;
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction =
+  process.env.NODE_ENV === "production" ||
+  process.env.VERCEL_ENV === "production";
 
 function escapeHtml(input: string): string {
   return input
@@ -55,7 +60,19 @@ async function createServer() {
   });
 
   app.post("/api/subscribe", async (req: Request, res: Response) => {
-    const parsed = signupEmailSchema.safeParse(req.body);
+    const bodyData: unknown = req.body;
+    if (
+      typeof bodyData === "object" &&
+      bodyData !== null &&
+      "company" in bodyData &&
+      typeof (bodyData as { company?: unknown }).company === "string" &&
+      (bodyData as { company: string }).company.trim().length > 0
+    ) {
+      res.status(200).json({ ok: true, mode: "demo" });
+      return;
+    }
+
+    const parsed = signupEmailSchema.safeParse(bodyData);
     if (!parsed.success) {
       const message =
         parsed.error.issues[0]?.message ?? "Please enter a valid email address.";
@@ -75,6 +92,18 @@ async function createServer() {
     const fromEmail = process.env.SIGNUP_FROM_EMAIL?.trim();
 
     if (!apiKey || !toEmail || !fromEmail) {
+      if (isProduction) {
+        console.error(
+          "Subscribe misconfigured: missing required email environment variables."
+        );
+        res.status(500).json({
+          ok: false,
+          error:
+            "Sign-up email delivery is not configured right now. Please email support@quillpay.example and we'll get you started.",
+        });
+        return;
+      }
+
       res.status(200).json({ ok: true, mode: "demo" });
       return;
     }

@@ -1,6 +1,6 @@
-# Next.js Project Architecture — Quillpay
+# Project Architecture — Quillpay
 
-**Quillpay SaaS landing page | Folders, components, data, interactions and build order**
+**Quillpay SaaS landing page | Vite + React + Express (local dev) + Vercel Serverless Function**
 
 ---
 
@@ -9,10 +9,10 @@
 Quillpay is a **conversion-focused landing page** with rich interactive pieces, built around these principles:
 
 - **One long page, composed of independent sections.** The Home page is a list of section components in order. Reordering, adding or removing a section is a one-line change.
-- **Client islands, server everything else.** Most of the page is static server-rendered HTML. Only the genuinely interactive parts (tabs, invoice demo, ROI calculator, pricing toggle, FAQ, slider, dialog) are small client components.
+- **Static SPA bundle + serverless API route.** Vite builds the front end into `dist/`. On Vercel, `vercel.json` rewrites non-`/api` paths to `index.html`, and `api/subscribe.ts` runs as a serverless function. Express (`server.ts`) is kept for local development only.
 - **Content separated from layout.** Every piece of copy, every number, every price lives in typed data files. The Home page and the `/pricing` page read from the same pricing data, so they can never disagree.
 - **Pure logic is separated from UI.** Calculations (ROI, invoice totals, due dates) are plain TypeScript functions that can be tested without any React.
-- **Built-in lessons:** descriptive link text, accessible color contrast, correct robots and sitemap output, and environment variables configured before testing forms.
+- **Built-in lessons:** descriptive link text, accessible color contrast, static `robots.txt` and `sitemap.xml` in `public/`, and explicit HTTP `500` errors when required email environment variables are missing in production.
 
 ---
 
@@ -20,23 +20,23 @@ Quillpay is a **conversion-focused landing page** with rich interactive pieces, 
 
 | Tool | Purpose | Why we chose it |
 | --- | --- | --- |
-| **Next.js 16 (App Router)** | Framework | Static generation, metadata API, image optimization, built-in OG image generation. |
+| **React 19 + Vite 8** | Framework & bundler | Fast SPA build into `dist/`, clean client-side routing with `vercel.json` fallback rewrite. |
 | **TypeScript (strict)** | Language | Typed content and typed calculations prevent mistakes. |
-| **Tailwind CSS v4** | Styling | CSS-first design tokens in `globals.css`; fast, consistent styling. |
-| **Framer Motion (`motion`)** | Animation | Reveal, count-up, tab and price transitions. Imported from `motion/react` in small client components. |
+| **Tailwind CSS v4** | Styling | CSS-first design tokens in `src/index.css`; fast, consistent styling. |
+| **Framer Motion (`motion`)** | Animation | Reveal, count-up, tab and price transitions. Imported from `motion/react`. |
 | **Radix UI primitives** | Accessible components | Accordion (FAQ), Dialog (sign-up), Tabs (features), Slider (ROI), Toggle Group (pricing). |
 | **class-variance-authority** | Component variants | Clean Button and Badge variants (primary, secondary, ghost). |
-| **React Hook Form + Zod** | Forms | Shared validation for the sign-up form and the demo inputs. |
-| **Server Action + Resend** | Sign-up email | Sends the new sign-up to your inbox. No separate backend. |
+| **React Hook Form + Zod** | Forms | Shared validation (`src/lib/validators.ts`) on client and server. |
+| **Vercel Serverless Function + Resend** | Production sign-up email | `api/subscribe.ts` handles `POST /api/subscribe` in production on Vercel. |
+| **Express (`server.ts`)** | Local dev server | Serves Vite middleware, `/api/subscribe`, `/robots.txt`, and `/sitemap.xml` locally only. |
 | **Embla Carousel** | Testimonials slider | Small and touch-friendly; disabled on desktop with a breakpoint option. |
 | **lucide-react** | Icons | One consistent line-icon set. |
 | **clsx + tailwind-merge** | Class utility | The `cn()` helper. |
-| **next/font** | Typography | Self-hosted Inter (body) and Plus Jakarta Sans (headings), no layout shift. |
-| **next/image** | Photos | Resizing, modern formats and lazy loading for every photograph. |
-| **next/og (ImageResponse)** | Social image | Open Graph image generated from code using brand colors and the headline. |
-| **ESLint + Prettier** | Code quality | Flat ESLint config; Prettier Tailwind plugin sorts classes. |
+| **Google Fonts (`index.html`)** | Typography | Loads Inter (body) and Plus Jakarta Sans (headings). |
+| **Static image assets (`src/assets/images/`)** | Photos & OG card | Registered in `src/data/images.ts` with explicit width, height, and alt text. |
+| **TypeScript (`tsc --noEmit`) + Prettier** | Code quality | Strict typecheck/lint script; Prettier Tailwind plugin sorts classes. |
 | **Vitest** | Unit tests | Tests for the calculation functions. |
-| **pnpm, Git, GitHub, Vercel** | Tooling and hosting | Fast installs, clean history, zero-config deployment with preview URLs. |
+| **Git, GitHub, Vercel** | Tooling and hosting | Clean history, static Vite build + serverless `api/subscribe.ts` deployment. |
 
 ---
 
@@ -44,16 +44,15 @@ Quillpay is a **conversion-focused landing page** with rich interactive pieces, 
 
 ```text
 quillpay/
+|-- api/
+|   `-- subscribe.ts          Vercel serverless function (POST /api/subscribe via Resend)
 |-- docs/                     The planning documents (source of truth)
-|-- public/images/            Photos, favicon, brand files
-|   |-- avatars/              Portraits for hero proof row + testimonials
-|   |-- problem/              Photo for the problem section
-|   |-- cta/                  Photo for the final call to action
-|   `-- brand/                Logo mark, favicon source
+|-- public/                   Static files copied to dist/ (favicon.svg, robots.txt, sitemap.xml)
 |-- src/
-|   |-- app/                  Routes (layout, globals.css, page, pricing, privacy, terms, cookies, not-found, opengraph-image, sitemap, robots)
+|   |-- actions/              subscribe.ts (client fetch wrapper for /api/subscribe)
+|   |-- assets/images/        Photos and designed OG image
 |   |-- components/
-|   |   |-- ui/               button, container, section, section-heading, card, badge, icon-circle, check-list, star-rating, avatar-stack, reveal, count-up
+|   |   |-- ui/               button, container, section, section-heading, card, badge, icon-circle, check-list, star-rating, avatar-stack, reveal, count-up, logo
 |   |   |-- layout/           announcement-bar, navbar, navbar-shell, mobile-menu, footer, sticky-mobile-cta
 |   |   |-- mockups/          invoice-card, dashboard-card, floating-chip, status-chip, hero-mockup, step-snippets, feature-panels
 |   |   |-- sections/home/    hero, social-strip, problem, how-it-works, features, feature-tabs, feature-bento, invoice-demo, stats-band, testimonials, testimonials-slider, roi-calculator, security-integrations, pricing-section, faq, final-cta
@@ -62,15 +61,20 @@ quillpay/
 |   |   |-- legal/            legal-layout, legal-section
 |   |   `-- seo/              json-ld
 |   |-- data/                 site, navigation, hero, problems, steps, features, stats, testimonials, plans, fees, security, integrations, faqs, roi, demo, legal/{privacy,terms,cookies}, images
-|   |-- lib/                  utils, calculations, calculations.test, format, validators, seo, schema
-|   |-- actions/              subscribe.ts
 |   |-- hooks/                use-scroll-position.ts
-|   `-- types/                plan, feature, testimonial, faq, image
+|   |-- lib/                  utils, calculations, calculations.test, format, validators, router, seo, schema
+|   |-- pages/                home-page, pricing-page, privacy-page, terms-page, cookies-page, not-found-page
+|   |-- types/                plan, feature, testimonial, faq, image
+|   |-- App.tsx               Route switch, global MotionConfig, layout shell, SEO sync
+|   `-- index.css             Tailwind v4 @theme design tokens & hero keyframes
 |-- .Ai/rules/                Project rules for the coding agent
-|-- .env.local                Secrets (never committed)
 |-- .env.example              Variable names only (committed)
+|-- index.html                Vite HTML entry, Google Fonts, base OG/Twitter meta tags
+|-- server.ts                 Express server for local development only
+|-- vercel.json               SPA rewrite rule for non-/api routes on Vercel
 |-- prettier.config.mjs
 |-- vitest.config.ts
+|-- vite.config.ts
 |-- tsconfig.json
 `-- README.md
 ```
@@ -87,8 +91,9 @@ quillpay/
 | `/terms` | Terms of Service | `data/legal/terms.ts` |
 | `/cookies` | Cookie Notice | `data/legal/cookies.ts` |
 | `(404)` | Not Found | Static |
-| `/sitemap.xml`, `/robots.txt` | SEO | Generated from the route list |
-| `/opengraph-image` | Social Image | Generated in code |
+| `/sitemap.xml`, `/robots.txt` | SEO | Static files in `public/` (copied to `dist/`) |
+| `/api/subscribe` | API | Vercel serverless function (`api/subscribe.ts`) in production; Express (`server.ts`) locally |
+| Open Graph image | Social Image | Static image asset in `src/assets/images/` referenced in `index.html` and `src/lib/seo.ts` |
 
 In-page navigation uses stable section ids: `#features`, `#how-it-works`, `#demo`, `#pricing`, `#faq`.
 
@@ -163,9 +168,10 @@ Everything else (`Hero`, `SocialStrip`, `Problem`, `HowItWorks`, `StatsBand` she
 
 ## 8. Sign-up Form & Email Delivery
 
-- Zod email schema in `lib/validators.ts` validates on client (React Hook Form) and again on the server.
-- Sends notification email via Resend including email address and `source`.
-- Spam protection: hidden honeypot field and minimum-time check.
+- Zod email schema in `src/lib/validators.ts` validates on client (React Hook Form) and again on the server (`api/subscribe.ts` and `server.ts`).
+- Sends notification email via Resend including email address and `source`, with HTML-escaped values.
+- Spam protection: hidden honeypot field and minimum-time check (`isLikelyBot`).
+- Missing env vars: in production (`NODE_ENV === "production"` or `VERCEL_ENV === "production"`), returns HTTP `500` with a clear JSON error so the form shows its support email fallback. In local development, returns `{ ok: true, mode: "demo" }`.
 - States: idle, submitting (button disabled), success ("You're in! Check your inbox for next steps."), error (readable message + support email fallback).
 - Required env vars (`.env.example`):
   ```env
@@ -281,7 +287,7 @@ Everything else (`Hero`, `SocialStrip`, `Problem`, `HowItWorks`, `StatsBand` she
 | **11** | SecurityIntegrations, PricingSection with toggle, Faq, FinalCta | Home page complete |
 | **12** | `/pricing` page: comparison table and fee example | Pricing page complete |
 | **13** | Legal pages and 404 | All pages exist |
-| **14** | Email delivery (Server Action / API route), Resend, environment variables | Sign-ups reach your inbox |
+| **14** | Email delivery (`api/subscribe.ts` serverless function + local `server.ts`), Resend, environment variables | Sign-ups reach your inbox |
 | **15** | SEO: metadata, JSON-LD, sitemap, robots, generated OG image | Search-ready |
 | **16** | Polish: animations, reduced motion, responsive review | Smooth and consistent |
 | **17** | QA: Lighthouse on the production build, accessibility, real-device testing | 90+ scores, no bugs |
